@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서울 날씨 - 실시간 기상정보</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 50%, #80deea 100%);
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #00796b;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #666;
+        }
+
+        .selector-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .custom-select select {
+            width: 280px;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            font-family: 'Noto Sans KR', sans-serif;
+            border: 2px solid #00796b;
+            border-radius: 12px;
+            background: #fff;
+            color: #333;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .custom-select select:hover {
+            border-color: #004d40;
+            box-shadow: 0 4px 15px rgba(0, 121, 107, 0.2);
+        }
+
+        .weather-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .weather-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .location-info h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #00796b;
+            margin-bottom: 8px;
+        }
+
+        .location-info .datetime {
+            font-size: 0.95rem;
+            color: #888;
+        }
+
+        .weather-icon {
+            font-size: 4.5rem;
+        }
+
+        .main-temp {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-radius: 20px;
+        }
+
+        .main-temp .temp {
+            font-size: 5.5rem;
+            font-weight: 700;
+            color: #2e7d32;
+            line-height: 1;
+        }
+
+        .main-temp .status {
+            font-size: 1.4rem;
+            color: #388e3c;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 15px;
+        }
+
+        .detail-item {
+            background: #f5f5f5;
+            border-radius: 16px;
+            padding: 20px 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid #e0e0e0;
+        }
+
+        .detail-item:hover {
+            background: #e8f5e9;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .detail-item .icon {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .detail-item .label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .detail-item .value {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            display: none;
+            background: #fff;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e0e0e0;
+            border-left-color: #00796b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 40px;
+            background: #fff;
+            border-radius: 24px;
+            border: 2px solid #ffcdd2;
+            display: none;
+        }
+
+        .error-message .error-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .error-message p {
+            color: #c62828;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .error-message .error-detail {
+            color: #888;
+            font-size: 0.9rem;
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            word-break: break-all;
+        }
+
+        .initial-message {
+            text-align: center;
+            padding: 60px 40px;
+            background: #fff;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .initial-message .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .initial-message p {
+            font-size: 1.1rem;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .api-info {
+            background: #fff3e0;
+            border: 1px solid #ffcc80;
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #e65100;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .weather-card {
+                padding: 25px 20px;
+            }
+            
+            .main-temp .temp {
+                font-size: 4rem;
+            }
+            
+            .weather-header {
+                justify-content: center;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌤️ 서울 날씨</h1>
+            <p>실시간 기상 정보 서비스</p>
+        </header>
+
+        <div class="api-info">
+            ℹ️ 기상청 API는 브라우저에서 직접 호출 시 CORS 제한이 있습니다. 아래 버튼으로 프록시 서버를 통해 호출합니다.
+        </div>
+
+        <div class="selector-container">
+            <div class="custom-select">
+                <select id="districtSelect">
+                    <option value="">🗺️ 지역을 선택하세요</option>
+                    <option value="jongno">종로구</option>
+                    <option value="jung">중구</option>
+                    <option value="yongsan">용산구</option>
+                    <option value="seongdong">성동구</option>
+                    <option value="gwangjin">광진구</option>
+                    <option value="dongdaemun">동대문구</option>
+                    <option value="jungnang">중랑구</option>
+                    <option value="seongbuk">성북구</option>
+                    <option value="gangbuk">강북구</option>
+                    <option value="dobong">도봉구</option>
+                    <option value="nowon">노원구</option>
+                    <option value="eunpyeong">은평구</option>
+                    <option value="seodaemun">서대문구</option>
+                    <option value="mapo">마포구</option>
+                    <option value="yangcheon">양천구</option>
+                    <option value="gangseo">강서구</option>
+                    <option value="guro">구로구</option>
+                    <option value="geumcheon">금천구</option>
+                    <option value="yeongdeungpo">영등포구</option>
+                    <option value="dongjak">동작구</option>
+                    <option value="gwanak">관악구</option>
+                    <option value="seocho">서초구</option>
+                    <option value="gangnam">강남구</option>
+                    <option value="songpa">송파구</option>
+                    <option value="gangdong">강동구</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="initialMessage" class="initial-message">
+            <div class="icon">📍</div>
+            <p>위 드롭다운에서 서울의 구를 선택하면<br>해당 지역의 날씨 정보를 확인할 수 있습니다.</p>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="loading-spinner"></div>
+            <p>날씨 정보를 불러오는 중...</p>
+        </div>
+
+        <div id="errorMessage" class="error-message">
+            <div class="error-icon">⚠️</div>
+            <p id="errorText">날씨 정보를 불러올 수 없습니다.</p>
+            <div class="error-detail" id="errorDetail"></div>
+        </div>
+
+        <div id="weatherCard" class="weather-card">
+            <div class="weather-header">
+                <div class="location-info">
+                    <h2 id="locationName">서울특별시</h2>
+                    <div class="datetime" id="datetime">2025년 12월 7일 토요일</div>
+                </div>
+                <div class="weather-icon" id="weatherIcon">☀️</div>
+            </div>
+
+            <div class="main-temp">
+                <div class="temp" id="temperature">--°</div>
+                <div class="status" id="weatherStatus">날씨 상태</div>
+            </div>
+
+            <div class="weather-details">
+                <div class="detail-item">
+                    <div class="icon">💧</div>
+                    <div class="label">습도</div>
+                    <div class="value" id="humidity">--%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="icon">🌡️</div>
+                    <div class="label">최저/최고</div>
+                    <div class="value" id="minMaxTemp">--°/--°</div>
+                </div>
+                <div class="detail-item">
+                    <div class="icon">💨</div>
+                    <div class="label">풍속</div>
+                    <div class="value" id="windSpeed">--m/s</div>
+                </div>
+                <div class="detail-item">
+                    <div class="icon">🧭</div>
+                    <div class="label">풍향</div>
+                    <div class="value" id="windDirection">--</div>
+                </div>
+                <div class="detail-item">
+                    <div class="icon">🌧️</div>
+                    <div class="label">강수확률</div>
+                    <div class="value" id="precipitation">--%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="icon">📊</div>
+                    <div class="label">강수량</div>
+                    <div class="value" id="rainAmount">--</div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>기상청 단기예보 API 기반 | © 2025 서울 날씨</p>
+        </footer>
+    </div>
+
+    <script>
+        // 서울 각 구별 격자 좌표
+        const districtCoordinates = {
+            jongno: { name: '종로구', nx: 60, ny: 127 },
+            jung: { name: '중구', nx: 60, ny: 127 },
+            yongsan: { name: '용산구', nx: 60, ny: 126 },
+            seongdong: { name: '성동구', nx: 61, ny: 127 },
+            gwangjin: { name: '광진구', nx: 62, ny: 126 },
+            dongdaemun: { name: '동대문구', nx: 61, ny: 127 },
+            jungnang: { name: '중랑구', nx: 62, ny: 128 },
+            seongbuk: { name: '성북구', nx: 61, ny: 127 },
+            gangbuk: { name: '강북구', nx: 61, ny: 128 },
+            dobong: { name: '도봉구', nx: 61, ny: 129 },
+            nowon: { name: '노원구', nx: 61, ny: 129 },
+            eunpyeong: { name: '은평구', nx: 59, ny: 127 },
+            seodaemun: { name: '서대문구', nx: 59, ny: 127 },
+            mapo: { name: '마포구', nx: 59, ny: 127 },
+            yangcheon: { name: '양천구', nx: 58, ny: 126 },
+            gangseo: { name: '강서구', nx: 58, ny: 126 },
+            guro: { name: '구로구', nx: 58, ny: 125 },
+            geumcheon: { name: '금천구', nx: 59, ny: 124 },
+            yeongdeungpo: { name: '영등포구', nx: 58, ny: 126 },
+            dongjak: { name: '동작구', nx: 59, ny: 125 },
+            gwanak: { name: '관악구', nx: 59, ny: 125 },
+            seocho: { name: '서초구', nx: 61, ny: 125 },
+            gangnam: { name: '강남구', nx: 61, ny: 126 },
+            songpa: { name: '송파구', nx: 62, ny: 126 },
+            gangdong: { name: '강동구', nx: 62, ny: 126 }
+        };
+
+        // 날씨 상태 매핑
+        const skyStatus = {
+            1: { icon: '☀️', status: '맑음' },
+            3: { icon: '⛅', status: '구름많음' },
+            4: { icon: '☁️', status: '흐림' }
+        };
+
+        const ptyStatus = {
+            0: null,
+            1: { icon: '🌧️', status: '비' },
+            2: { icon: '🌨️', status: '비/눈' },
+            3: { icon: '❄️', status: '눈' },
+            4: { icon: '🌦️', status: '소나기' }
+        };
+
+        // 풍향 변환
+        function getWindDirection(deg) {
+            if (deg === null || deg === undefined) return '--';
+            const val = parseFloat(deg);
+            const directions = ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', 
+                               '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'];
+            const index = Math.round(val / 22.5) % 16;
+            return directions[index];
+        }
+
+        // base_time 계산
+        function getBaseDateTime() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            
+            const baseTimes = ['0200', '0500', '0800', '1100', '1400', '1700', '2000', '2300'];
+            const baseHours = [2, 5, 8, 11, 14, 17, 20, 23];
+            
+            let baseDate = new Date(now);
+            let baseTime = '2300';
+            
+            for (let i = baseHours.length - 1; i >= 0; i--) {
+                if (hours > baseHours[i] || (hours === baseHours[i] && minutes >= 10)) {
+                    baseTime = baseTimes[i];
+                    break;
+                }
+                if (i === 0) {
+                    baseDate.setDate(baseDate.getDate() - 1);
+                    baseTime = '2300';
+                }
+            }
+            
+            const year = baseDate.getFullYear();
+            const month = String(baseDate.getMonth() + 1).padStart(2, '0');
+            const day = String(baseDate.getDate()).padStart(2, '0');
+            
+            return {
+                date: `${year}${month}${day}`,
+                time: baseTime
+            };
+        }
+
+        // 현재 날짜/시간 포맷
+        function formatDateTime() {
+            const now = new Date();
+            const days = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const date = now.getDate();
+            const day = days[now.getDay()];
+            const hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? '오후' : '오전';
+            const displayHours = hours % 12 || 12;
+            
+            return `${year}년 ${month}월 ${date}일 ${day} ${ampm} ${displayHours}:${minutes}`;
+        }
+
+        // API 호출
+        async function fetchWeather(district) {
+            const coord = districtCoordinates[district];
+            if (!coord) return { success: false, error: '잘못된 지역 선택' };
+
+            const { date, time } = getBaseDateTime();
+            const apiKey = '894e6c496f66eb9fcaa88d0c04f95e1d83b776f7ca38b0462cc2700b61d60b42';
+            
+            // 공공데이터포털 API URL
+            const baseUrl = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst';
+            const params = new URLSearchParams({
+                serviceKey: decodeURIComponent(apiKey),
+                pageNo: '1',
+                numOfRows: '300',
+                dataType: 'JSON',
+                base_date: date,
+                base_time: time,
+                nx: coord.nx.toString(),
+                ny: coord.ny.toString()
+            });
+
+            // CORS 프록시 사용 (여러 옵션 시도)
+            const proxyUrls = [
+                `https://corsproxy.io/?${encodeURIComponent(baseUrl + '?' + params.toString())}`,
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(baseUrl + '?' + params.toString())}`
+            ];
+            
+            // 직접 호출 먼저 시도
+            try {
+                console.log('직접 API 호출 시도...');
+                console.log('URL:', baseUrl + '?' + params.toString());
+                
+                const directResponse = await fetch(baseUrl + '?' + params.toString());
+                const directData = await directResponse.json();
+                
+                console.log('API 응답:', directData);
+                
+                if (directData.response?.header?.resultCode === '00') {
+                    return {
+                        success: true,
+                        data: directData.response.body.items.item,
+                        location: coord.name
+                    };
+                } else {
+                    throw new Error(directData.response?.header?.resultMsg || 'API 오류');
+                }
+            } catch (directError) {
+                console.log('직접 호출 실패, 프록시 시도...', directError.message);
+                
+                // 프록시로 시도
+                for (const proxyUrl of proxyUrls) {
+                    try {
+                        console.log('프록시 URL:', proxyUrl);
+                        const response = await fetch(proxyUrl);
+                        const text = await response.text();
+                        
+                        // JSON 파싱 시도
+                        let data;
+                        try {
+                            data = JSON.parse(text);
+                        } catch (e) {
+                            console.log('JSON 파싱 실패:', text.substring(0, 200));
+                            continue;
+                        }
+                        
+                        console.log('프록시 응답:', data);
+                        
+                        if (data.response?.header?.resultCode === '00') {
+                            return {
+                                success: true,
+                                data: data.response.body.items.item,
+                                location: coord.name
+                            };
+                        } else if (data.response?.header?.resultMsg) {
+                            return {
+                                success: false,
+                                error: data.response.header.resultMsg,
+                                detail: `resultCode: $${data.response.header.resultCode}`
+                            };
+                        }
+                    } catch (proxyError) {
+                        console.log('프록시 실패:', proxyError.message);
+                        continue;
+                    }
+                }
+                
+                return {
+                    success: false,
+                    error: 'API 호출 실패',
+                    detail: `CORS 제한으로 인해 브라우저에서 직접 호출이 불가능합니다.\n\n해결방법:\n1. 백엔드 서버를 통해 API 호출\n2. 서버 환경에서 실행\n\n요청정보:\nbase_date: $${date}\nbase_time: $${time}\nnx: $${coord.nx}, ny: ${coord.ny}`
+                };
+            }
+        }
+
+        // 날씨 데이터 파싱
+        function parseWeatherData(items) {
+            const now = new Date();
+            const currentHour = String(now.getHours()).padStart(2, '0') + '00';
+            const today = now.getFullYear() + 
+                         String(now.getMonth() + 1).padStart(2, '0') + 
+                         String(now.getDate()).padStart(2, '0');
+
+            const weather = {};
+            const categories = ['TMP', 'SKY', 'PTY', 'REH', 'WSD', 'VEC', 'POP', 'PCP', 'TMN', 'TMX'];
+            
+            // 현재 시간과 가장 가까운 예보 찾기
+            let closestTime = null;
+            let minDiff = Infinity;
+            
+            for (const item of items) {
+                if (item.fcstDate === today) {
+                    const fcstHour = parseInt(item.fcstTime);
+                    const currentH = parseInt(currentHour);
+                    const diff = Math.abs(fcstHour - currentH);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closestTime = item.fcstTime;
+                    }
+                }
+            }
+            
+            // 해당 시간의 데이터 추출
+            for (const item of items) {
+                if (item.fcstDate === today && item.fcstTime === closestTime) {
+                    if (categories.includes(item.category)) {
+                        weather[item.category] = item.fcstValue;
+                    }
+                }
+                // 최저/최고 기온은 별도 처리
+                if (item.category === 'TMN' || item.category === 'TMX') {
+                    weather[item.category] = item.fcstValue;
+                }
+            }
+            
+            // 데이터가 없으면 첫 번째 예보 사용
+            if (Object.keys(weather).length === 0) {
+                for (const item of items) {
+                    if (categories.includes(item.category) && !weather[item.category]) {
+                        weather[item.category] = item.fcstValue;
+                    }
+                }
+            }
+
+            console.log('파싱된 날씨 데이터:', weather);
+            return weather;
+        }
+
+        // UI 업데이트
+        function updateUI(weather, locationName) {
+            document.getElementById('locationName').textContent = `서울특별시 ${locationName}`;
+            document.getElementById('datetime').textContent = formatDateTime();
+
+            // 기온
+            const temp = weather.TMP || '--';
+            document.getElementById('temperature').textContent = `${temp}°`;
+
+            // 날씨 상태
+            const sky = parseInt(weather.SKY) || 1;
+            const pty = parseInt(weather.PTY) || 0;
+
+            let weatherInfo;
+            if (pty > 0 && ptyStatus[pty]) {
+                weatherInfo = ptyStatus[pty];
+            } else {
+                weatherInfo = skyStatus[sky] || skyStatus[1];
+            }
+
+            document.getElementById('weatherIcon').textContent = weatherInfo.icon;
+            document.getElementById('weatherStatus').textContent = weatherInfo.status;
+
+            // 습도
+            document.getElementById('humidity').textContent = `${weather.REH || '--'}%`;
+
+            // 최저/최고 기온
+            const tmn = weather.TMN || '--';
+            const tmx = weather.TMX || '--';
+            document.getElementById('minMaxTemp').textContent = `${tmn}°/${tmx}°`;
+
+            // 풍속
+            document.getElementById('windSpeed').textContent = `${weather.WSD || '--'}m/s`;
+
+            // 풍향
+            document.getElementById('windDirection').textContent = getWindDirection(weather.VEC);
+
+            // 강수확률
+            document.getElementById('precipitation').textContent = `${weather.POP || '--'}%`;
+
+            // 강수량
+            const pcp = weather.PCP === '강수없음' ? '없음' : (weather.PCP || '--');
+            document.getElementById('rainAmount').textContent = pcp;
+        }
+
+        // UI 상태 관리
+        function showLoading() {
+            document.getElementById('initialMessage').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('weatherCard').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function showWeather() {
+            document.getElementById('initialMessage').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('weatherCard').style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function showError(message, detail) {
+            document.getElementById('initialMessage').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('weatherCard').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'block';
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorDetail').textContent = detail || '';
+        }
+
+        // 이벤트 리스너
+        document.getElementById('districtSelect').addEventListener('change', async (e) => {
+            const district = e.target.value;
+            if (!district) return;
+
+            showLoading();
+
+            const result = await fetchWeather(district);
+
+            if (result.success) {
+                const weather = parseWeatherData(result.data);
+                updateUI(weather, result.location);
+                showWeather();
+            } else {
+                showError(result.error, result.detail);
+            }
+        });
+    </script>
+</body>
+</html>
